@@ -1,0 +1,5 @@
+{
+  "name": "Agent Workflow Visualizer",
+  "description": "An interactive visualization of an AI Agent architecture with Function Calling and Extensions, powered by Gemini.",
+  "requestFramePermissions": []
+}

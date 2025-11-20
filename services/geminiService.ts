@@ -18,7 +18,17 @@ const MOCK_PLACES: Record<string, Place[]> = {
   ]
 };
 
-// Tool Definition
+// Mock Data for Vector DB (Extensions)
+const MOCK_KB: Record<string, string> = {
+    "cancellation": "Our standard cancellation policy allows for full refunds up to 48 hours before your check-in date. Peak season bookings require 7 days notice.",
+    "policy": "Our standard cancellation policy allows for full refunds up to 48 hours before your check-in date. Peak season bookings require 7 days notice.",
+    "equipment": "We recommend renting high-performance gear from our partner 'Powder Pros'. Guests get a 15% discount.",
+    "dining": "For a unique experience, try the mountaintop fondue at the Eagle's Nest. Reservations required 2 weeks in advance.",
+    "history": "The resort was established in 1965 by two Olympic skiers. It has hosted the Winter Games three times.",
+    "default": "I checked our internal knowledge base but couldn't find specific details on that. Please contact support for more info."
+};
+
+// Tool Definitions
 const searchPlacesTool: FunctionDeclaration = {
   name: 'searchPlaces',
   description: 'Search for ski resorts or places in a specific location.',
@@ -34,6 +44,21 @@ const searchPlacesTool: FunctionDeclaration = {
   },
 };
 
+export const searchKnowledgeBaseTool: FunctionDeclaration = {
+  name: 'searchKnowledgeBase',
+  description: 'Query the internal knowledge base/vector DB for policies, history, equipment advice, or dining recommendations.',
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      query: {
+        type: Type.STRING,
+        description: 'Keywords to search for (e.g., cancellation, food, history).',
+      },
+    },
+    required: ['query'],
+  },
+};
+
 // Helper to simulate API call
 export const searchPlacesApi = async (location: string): Promise<Place[]> => {
   // Simulate network latency
@@ -42,6 +67,16 @@ export const searchPlacesApi = async (location: string): Promise<Place[]> => {
   const key = Object.keys(MOCK_PLACES).find(k => location.toLowerCase().includes(k));
   return key ? MOCK_PLACES[key] : MOCK_PLACES['default'];
 };
+
+export const searchKnowledgeBaseApi = async (query: string): Promise<string> => {
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    const lower = query.toLowerCase();
+    if (lower.includes('cancel') || lower.includes('policy') || lower.includes('refund')) return MOCK_KB['cancellation'];
+    if (lower.includes('gear') || lower.includes('equip') || lower.includes('rent')) return MOCK_KB['equipment'];
+    if (lower.includes('food') || lower.includes('dinner') || lower.includes('eat')) return MOCK_KB['dining'];
+    if (lower.includes('history') || lower.includes('found')) return MOCK_KB['history'];
+    return MOCK_KB['default'];
+}
 
 let ai: GoogleGenAI | null = null;
 
@@ -66,8 +101,8 @@ export const generateAgentResponse = async (
         { role: 'user', parts: [{ text: prompt }] }
     ],
     config: {
-      tools: [{ functionDeclarations: [searchPlacesTool] }],
-      systemInstruction: "You are a helpful travel agent assisting with ski trips. You MUST use the `searchPlaces` tool if a location is mentioned to find resorts. Keep responses concise.",
+      tools: [{ functionDeclarations: [searchPlacesTool, searchKnowledgeBaseTool] }],
+      systemInstruction: "You are a helpful travel agent assisting with ski trips. Use `searchPlaces` for finding resorts by location. Use `searchKnowledgeBase` for finding specific policies, history, or dining info when asked about details. Keep responses concise.",
     }
   });
 

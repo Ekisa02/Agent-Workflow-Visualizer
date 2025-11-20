@@ -4,12 +4,16 @@ import { User, Smartphone, Bot, BrainCircuit, Code2, Plug, MapPin, Database } fr
 
 interface DiagramProps {
   currentStep: FlowStep;
+  activeBranch: 'function' | 'extension' | null;
 }
 
-const Diagram: React.FC<DiagramProps> = ({ currentStep }) => {
+const Diagram: React.FC<DiagramProps> = ({ currentStep, activeBranch }) => {
   
   // Helper to check if a node is active
   const isActive = (step: FlowStep, activeSteps: FlowStep[]) => activeSteps.includes(step);
+
+  // Helper for branch-specific activity
+  const isBranchActive = (targetBranch: 'function' | 'extension') => activeBranch === targetBranch;
 
   return (
     <div className="relative w-full h-[600px] bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden p-8 flex flex-col justify-between select-none">
@@ -53,24 +57,49 @@ const Diagram: React.FC<DiagramProps> = ({ currentStep }) => {
           fill="none" strokeWidth="2" 
         />
 
-        {/* 5. Agent to Function */}
+        {/* --- FUNCTION BRANCH --- */}
+
+        {/* 5a. Agent to Function */}
         <path 
           d="M 550 380 L 550 450" 
-          className={`flow-line ${isActive(currentStep, [FlowStep.TOOL_DECISION, FlowStep.FUNCTION_EXECUTION]) ? 'active' : 'stroke-slate-300'}`}
-          fill="none" strokeWidth="2" markerEnd={isActive(currentStep, [FlowStep.TOOL_DECISION]) ? "url(#arrowhead-active)" : "url(#arrowhead)"}
+          className={`flow-line ${isActive(currentStep, [FlowStep.TOOL_DECISION, FlowStep.FUNCTION_EXECUTION]) && isBranchActive('function') ? 'active' : 'stroke-slate-300'}`}
+          fill="none" strokeWidth="2" markerEnd={isActive(currentStep, [FlowStep.TOOL_DECISION]) && isBranchActive('function') ? "url(#arrowhead-active)" : "url(#arrowhead)"}
         />
 
-        {/* 6. Function to API */}
+        {/* 6a. Function to API */}
         <path 
           d="M 550 520 L 550 560" 
-          className={`flow-line ${isActive(currentStep, [FlowStep.FUNCTION_EXECUTION, FlowStep.API_CALL]) ? 'active' : 'stroke-slate-300'}`}
-          fill="none" strokeWidth="2" markerEnd={isActive(currentStep, [FlowStep.FUNCTION_EXECUTION]) ? "url(#arrowhead-active)" : "url(#arrowhead)"}
+          className={`flow-line ${isActive(currentStep, [FlowStep.FUNCTION_EXECUTION, FlowStep.API_CALL]) && isBranchActive('function') ? 'active' : 'stroke-slate-300'}`}
+          fill="none" strokeWidth="2" markerEnd={isActive(currentStep, [FlowStep.FUNCTION_EXECUTION]) && isBranchActive('function') ? "url(#arrowhead-active)" : "url(#arrowhead)"}
         />
 
-        {/* 7. API Back to Function/Agent Loop */}
+        {/* 7a. API Back to Agent Loop */}
         <path 
           d="M 620 580 L 780 580 L 780 380" 
-          className={`flow-line ${isActive(currentStep, [FlowStep.RESULT_PROCESSING]) ? 'active' : 'stroke-slate-300'}`}
+          className={`flow-line ${isActive(currentStep, [FlowStep.RESULT_PROCESSING]) && isBranchActive('function') ? 'active' : 'stroke-slate-300'}`}
+          fill="none" strokeWidth="2" strokeDasharray="5,5"
+        />
+
+        {/* --- EXTENSION BRANCH --- */}
+
+        {/* 5b. Agent to Extension */}
+        <path 
+          d="M 600 380 L 715 380 L 715 450" 
+          className={`flow-line ${isActive(currentStep, [FlowStep.TOOL_DECISION, FlowStep.FUNCTION_EXECUTION]) && isBranchActive('extension') ? 'active' : 'stroke-slate-300'}`}
+          fill="none" strokeWidth="2" markerEnd={isActive(currentStep, [FlowStep.TOOL_DECISION]) && isBranchActive('extension') ? "url(#arrowhead-active)" : "url(#arrowhead)"}
+        />
+
+        {/* 6b. Extension to Vector API */}
+        <path 
+          d="M 715 520 L 715 560" 
+          className={`flow-line ${isActive(currentStep, [FlowStep.FUNCTION_EXECUTION, FlowStep.API_CALL]) && isBranchActive('extension') ? 'active' : 'stroke-slate-300'}`}
+          fill="none" strokeWidth="2" markerEnd={isActive(currentStep, [FlowStep.FUNCTION_EXECUTION]) && isBranchActive('extension') ? "url(#arrowhead-active)" : "url(#arrowhead)"}
+        />
+
+        {/* 7b. Vector API Back to Agent Loop */}
+         <path 
+          d="M 790 580 L 780 580 L 780 380" 
+          className={`flow-line ${isActive(currentStep, [FlowStep.RESULT_PROCESSING]) && isBranchActive('extension') ? 'active' : 'stroke-slate-300'}`}
           fill="none" strokeWidth="2" strokeDasharray="5,5"
         />
         
@@ -94,7 +123,7 @@ const Diagram: React.FC<DiagramProps> = ({ currentStep }) => {
           <span className="text-sm font-medium text-slate-600">User</span>
           {isActive(currentStep, [FlowStep.USER_INPUT]) && (
              <div className="absolute -top-12 left-0 bg-white p-2 rounded shadow border text-xs w-32 text-center animate-bounce">
-               "Find ski resorts in Aspen"
+               Sending Request...
              </div>
           )}
         </div>
@@ -120,7 +149,8 @@ const Diagram: React.FC<DiagramProps> = ({ currentStep }) => {
             {/* Internal: Tools */}
             <div className={`w-full p-2 bg-yellow-100 border border-yellow-300 rounded text-xs text-yellow-700 ${isActive(currentStep, [FlowStep.TOOL_DECISION]) ? 'animate-pulse' : ''}`}>
                Tool Definitions
-               <div className="text-[9px] mt-1 font-mono">get_places()</div>
+               <div className="text-[9px] mt-1 font-mono">searchPlaces()</div>
+               <div className="text-[9px] font-mono">searchKnowledge()</div>
             </div>
         </div>
 
@@ -140,23 +170,23 @@ const Diagram: React.FC<DiagramProps> = ({ currentStep }) => {
          
          {/* Function Block */}
          <div className="absolute left-[480px] top-10">
-            <div className={`w-32 h-16 bg-orange-50 border-2 border-orange-400 rounded-lg flex items-center justify-center gap-2 node-card ${isActive(currentStep, [FlowStep.FUNCTION_EXECUTION]) ? 'active bg-orange-100' : ''}`}>
+            <div className={`w-32 h-16 bg-orange-50 border-2 border-orange-400 rounded-lg flex items-center justify-center gap-2 node-card ${isActive(currentStep, [FlowStep.FUNCTION_EXECUTION]) && isBranchActive('function') ? 'active bg-orange-100' : isBranchActive('extension') ? 'opacity-40' : ''}`}>
                <Code2 className="w-5 h-5 text-orange-600" />
                <span className="text-sm font-bold text-orange-700">Function</span>
             </div>
          </div>
 
-         {/* Extensions Block (Inactive for this demo but present visually) */}
-         <div className="absolute left-[650px] top-10 opacity-50">
-            <div className="w-32 h-16 bg-yellow-50 border-2 border-yellow-400 rounded-lg flex items-center justify-center gap-2">
+         {/* Extensions Block */}
+         <div className="absolute left-[650px] top-10">
+            <div className={`w-32 h-16 bg-yellow-50 border-2 border-yellow-400 rounded-lg flex items-center justify-center gap-2 node-card ${isActive(currentStep, [FlowStep.FUNCTION_EXECUTION]) && isBranchActive('extension') ? 'active bg-yellow-100' : isBranchActive('function') ? 'opacity-40' : ''}`}>
                <Plug className="w-5 h-5 text-yellow-600" />
                <span className="text-sm font-bold text-yellow-700">Extensions</span>
             </div>
          </div>
 
-         {/* APIs */}
+         {/* API: Places */}
          <div className="absolute left-[480px] bottom-10">
-            <div className={`w-36 h-16 bg-slate-100 border-2 border-slate-400 rounded-lg flex items-center justify-center gap-2 node-card ${isActive(currentStep, [FlowStep.API_CALL]) ? 'active bg-slate-200' : ''}`}>
+            <div className={`w-36 h-16 bg-slate-100 border-2 border-slate-400 rounded-lg flex items-center justify-center gap-2 node-card ${isActive(currentStep, [FlowStep.API_CALL]) && isBranchActive('function') ? 'active bg-slate-200' : isBranchActive('extension') ? 'opacity-40' : ''}`}>
                <MapPin className="w-5 h-5 text-slate-600" />
                <div className="flex flex-col">
                  <span className="text-xs font-bold text-slate-700">Google Places</span>
@@ -165,8 +195,9 @@ const Diagram: React.FC<DiagramProps> = ({ currentStep }) => {
             </div>
          </div>
 
-         <div className="absolute left-[650px] bottom-10 opacity-50">
-             <div className="w-36 h-16 bg-slate-100 border-2 border-slate-400 rounded-lg flex items-center justify-center gap-2">
+         {/* API: Vector Search */}
+         <div className="absolute left-[650px] bottom-10">
+             <div className={`w-36 h-16 bg-slate-100 border-2 border-slate-400 rounded-lg flex items-center justify-center gap-2 node-card ${isActive(currentStep, [FlowStep.API_CALL]) && isBranchActive('extension') ? 'active bg-slate-200' : isBranchActive('function') ? 'opacity-40' : ''}`}>
                <Database className="w-5 h-5 text-slate-600" />
                <div className="flex flex-col">
                  <span className="text-xs font-bold text-slate-700">Vector Search</span>
